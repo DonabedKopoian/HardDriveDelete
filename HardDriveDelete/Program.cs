@@ -1,13 +1,12 @@
 ﻿using HardDriveDelete;
 
-Console.WriteLine("It is recommended to run this program after an operating system reset");
-Console.WriteLine("If that has not been done, close this window, back up all important data,");
-Console.WriteLine("and return the operating system to its default state, then run this program");
-Console.WriteLine();
-Console.WriteLine("If you are running this program on a non-OS drive, this step is not necessary.");
-Console.WriteLine();
+Console.WriteLine(@"It is recommended to run this program after an operating system reset.
+If that has not been done, close this window, back up all important data,
+and return the operating system to its default state, then run this program
 
-Console.WriteLine("Press Enter to proceed");
+If you are running this program on a non-OS drive, this step is not necessary.
+
+Press Enter to proceed");
 Console.ReadLine();
 
 Console.Write("Please enter the drive letter(s) to wipe: ");
@@ -47,13 +46,13 @@ Suffix byteDisplay = (Suffix)byteSuffix;
 
 Console.WriteLine($"There are {tempSpace:F2} {byteDisplay}Bytes free space remaining on drive {driveName}");
 
-// Slice free space into chunks of 11 files.
-int totalFiles = 11;
-long fileSize = totalFreeSpace / (totalFiles - 1);
-int fileNumber = 0;
+// Slice free space into chunks of 100 files.
+int totalFiles = 100;
+long fileSize = totalFreeSpace / totalFiles;
+int fileNumber = 1;
 Guid fileName = Guid.NewGuid();
 
-while (driveName is not null && totalFreeSpace > 0)
+while (totalFreeSpace > 0)
 {
 	FileStream? tempFile = null;
 	try
@@ -62,7 +61,9 @@ while (driveName is not null && totalFreeSpace > 0)
 			@$"{driveName}:\{fileName}{fileNumber:D3}.nil",
 			FileMode.Create,
 			FileAccess.Write,
-			FileShare.Read);
+			FileShare.Read,
+			1024 * 1024 * 8,
+			FileOptions.WriteThrough);
 	}
 	catch (Exception e)
 	{
@@ -76,10 +77,12 @@ while (driveName is not null && totalFreeSpace > 0)
 		}
 		Console.ReadLine();
 	}
-	Console.WriteLine($"File {fileNumber + 1} successfully created.");
+	Console.WriteLine($"File {fileNumber} successfully created.");
 
 	// refresh driveInfo
+#pragma warning disable CS8604 // Possible null reference argument.
 	driveInfo = new DriveInfo(driveName);
+#pragma warning restore CS8604 // Possible null reference argument.
 	totalFreeSpace = driveInfo.TotalFreeSpace;
 
 	if (totalFreeSpace < fileSize)
@@ -89,13 +92,13 @@ while (driveName is not null && totalFreeSpace > 0)
 
 	if (tempFile is not null)
 	{
-		for (int i = 0; i < fileSize; i++)
+		for (long i = 0; i < fileSize; i++)
 		{
 			tempFile.WriteByte(0);
 		}
 	}
 
-	Console.WriteLine($"Progress: {++fileNumber * 100.00m / totalFiles:F2}%");
+	Console.WriteLine($"Progress: {fileNumber++ * 100.00m / totalFiles:F2}%");
 }
 
 Console.WriteLine($"Hard drive is now full!  Please validate, then delete the *.nil files from {driveName}:\\.");
